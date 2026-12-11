@@ -41,7 +41,10 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
 - `category`: Enum — `CONCERT`, `CONFERENCE`, `SPORTS`, `THEATRE`, `OTHER`
 - `dateTime`: Event start date and time
 - `ticketPrice`: Ticket price (stored safely, e.g., `Decimal` or integer minor units)
-- `seatsAvailable`: Non-negative integer (`>= 0`)
+- `totalSeats`: Total seat capacity (`>= 0`)
+- `seatsAvailable`: Remaining available seats (`0 <= seatsAvailable <= totalSeats`)
+- `previousDateTime` (optional/nullable): Preserves the prior `dateTime` when an event is rescheduled
+- `status`: `ACTIVE` or `CANCELLED` (default `ACTIVE`)
 
 ### Endpoints & Rules
 - `POST /api/events` (**Admin only**):
@@ -56,15 +59,15 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
   - Returns upcoming events by default.
   - Rejects invalid ranges (`from > to`, `minPrice > maxPrice`, negative prices) with `400 Bad Request`.
 - `PUT /api/events/:id` (**Admin only**):
-  - Updates event details (`eventCode`, `name`, `venue`, `category`, `dateTime`, `ticketPrice`).
+  - Partial updates allowed (explicitly documented); `seatsAvailable` is **not** allowed in `PUT` (seat changes happen via `book`, `cancel`, and `add-seats`).
   - Rejects duplicate `eventCode` belonging to another event (`409 Conflict`).
-  - Allows `ticketPrice` updates; existing bookings keep their snapshotted `totalPrice`.
-  - Allows `dateTime` updates even when confirmed bookings exist, **provided the new `dateTime` is in the future** (so users who disagree with the new date can still cancel before the event starts).
-  - `seatsAvailable` is not arbitrarily overwritten via `PUT`; seat changes happen via `book`, `cancel`, and `add-seats`.
+  - Allows `ticketPrice` updates; existing bookings keep their snapshotted `totalPrice` (always use `booking.totalPrice` for historical booking prices).
+  - Allows `dateTime` rescheduling even when confirmed bookings exist, **provided the new `dateTime` is in the future**; preserves previous and new dates.
 - `DELETE /api/events/:id` (**Admin only**):
-  - Rejected (`409 Conflict`) if any bookings (confirmed or cancelled) exist for the event, preserving booking history.
+  - **Hybrid delete/cancel:** If `0` bookings exist, hard-deletes the event. If any bookings exist, executes in a transaction: marks the event `CANCELLED` (hidden from regular upcoming/search listings and unbookable, keeping `eventCode` reserved) and atomically marks all `CONFIRMED` bookings as `CANCELLED` (restoring `seatsAvailable` and preserving `booking.totalPrice` history).
 - `POST /api/events/:id/add-seats` (**Admin only**):
-  - Payload `{ "seats": <positive integer >= 1> }`; atomically increments `seatsAvailable`.
+  - Payload `{ "seats": <positive integer >= 1> }`; rejected if the event is already in the past.
+  - Atomically increments both `totalSeats` and `seatsAvailable`.
 
 ---
 
@@ -107,7 +110,7 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
 
 ## 6. Process & Deliverables
 
-- **TDD:** Red-Green-Refactor cycle with meaningful **RED** before implementation and **GREEN** after.
+- **TDD:** Red-Green-Refactor cycle with meaningful **RED** before implementation and **GREEN** after, reflected clearly in Git commit history (especially for backend logic).
 - **Test Report:** `test-report.md` at repo root with genuine post-edit test execution results and coverage.
 - **AI Transparency:**
   - `Co-authored-by: Gemini <gemini-code-assist@google.com>` after two empty lines on AI-assisted commits.
