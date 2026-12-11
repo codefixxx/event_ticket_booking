@@ -110,7 +110,7 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
 - **TDD:** Red-Green-Refactor cycle with meaningful **RED** before implementation and **GREEN** after.
 - **Test Report:** `test-report.md` at repo root with genuine post-edit test execution results and coverage.
 - **AI Transparency:**
-  - `Co-authored-by: <AI Tool Name> <AI@users.noreply.github.com>` after two empty lines on AI-assisted commits.
+  - `Co-authored-by: Gemini <gemini-code-assist@google.com>` after two empty lines on AI-assisted commits.
   - `README.md` with setup/run instructions, screenshots, and `"My AI Usage"` section.
   - Raw, unedited AI chat logs in `prompts/`.
 - **Local Assessment PDF:** Kept in `assessment/` (ignored via `.gitignore`, original PDF unmodified).

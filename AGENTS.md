@@ -23,8 +23,8 @@ Project guidelines and permanent engineering rules for the **Incubyte Event Tick
 8. **Evidence-backed test reporting:** Do not claim a test passed unless it was actually run after the latest edit and its command/output is available.
 9. **Preserve core invariants:** Preserve role-based authorization (User vs. Admin), database integrity (e.g., unique event codes), and atomic transaction/concurrency guarantees (e.g., preventing seat overselling or double cancellation).
 10. **Stay focused:** Avoid unrequested features and unnecessary abstractions.
-11. **AI co-authorship reminder:** For AI-assisted commits, remind the user to add two empty lines at the end of the commit message followed by the assessment-required co-author trailer (replacing `<AI Tool Name>` with the actual tool used):
+11. **AI co-authorship reminder:** For AI-assisted commits, remind the user to add two empty lines at the end of the commit message followed by the assessment-required co-author trailer:
 
     ```text
-    Co-authored-by: <AI Tool Name> <AI@users.noreply.github.com>
+    Co-authored-by: Gemini <gemini-code-assist@google.com>
     ```
