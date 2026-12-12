@@ -5,3 +5,101 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+  OTHER
+}
+
+enum EventStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum CancellationReason {
+  USER_REQUEST
+  EVENT_RESCHEDULED
+  EVENT_CANCELLED
+}
+
+model User {
+  id                String               @id @default(uuid()) @db.Uuid
+  name              String
+  email             String               @unique
+  passwordHash      String
+  role              Role                 @default(USER)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime             @updatedAt @db.Timestamptz(6)
+  bookings          Booking[]            @relation("UserBookings")
+  cancelledBookings Booking[]            @relation("CancelledByUser")
+  eventChanges      EventChangeHistory[]
+}
+
+model Event {
+  id               String               @id @default(uuid()) @db.Uuid
+  eventCode        String               @unique
+  name             String
+  venue            String
+  category         EventCategory
+  dateTime         DateTime             @db.Timestamptz(6)
+  ticketPricePaise Int
+  totalSeats       Int
+  seatsAvailable   Int
+  status           EventStatus          @default(ACTIVE)
+  createdAt        DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @db.Timestamptz(6)
+  bookings         Booking[]
+  changeHistory    EventChangeHistory[]
+
+  @@index([status, dateTime])
+  @@index([category, status, dateTime])
+  @@index([ticketPricePaise])
+}
+
+model EventChangeHistory {
+  id               String   @id @default(uuid()) @db.Uuid
+  eventId          String   @db.Uuid
+  previousDateTime DateTime @db.Timestamptz(6)
+  newDateTime      DateTime @db.Timestamptz(6)
+  changedById      String   @db.Uuid
+  changedAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  changedBy User  @relation(fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([eventId, changedAt])
+}
+
+model Booking {
+  id                 String              @id @default(uuid()) @db.Uuid
+  userId             String              @db.Uuid
+  eventId            String              @db.Uuid
+  tickets            Int
+  unitPricePaise     Int
+  totalPricePaise    Int
+  status             BookingStatus       @default(CONFIRMED)
+  bookedAt           DateTime            @default(now()) @db.Timestamptz(6)
+  cancelledAt        DateTime?           @db.Timestamptz(6)
+  cancellationReason CancellationReason?
+  cancelledById      String?             @db.Uuid
+
+  user        User  @relation("UserBookings", fields: [userId], references: [id], onDelete: Restrict)
+  event       Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  cancelledBy User? @relation("CancelledByUser", fields: [cancelledById], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt])
+  @@index([eventId, status])
+}
