@@ -1,0 +1,12 @@
+.neon
+.agents/
+.claude/
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.env.dev
+.env.test
+.env.*.local
