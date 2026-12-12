@@ -1,8 +1,19 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
+
+export interface LoginResponse {
+  accessToken: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+  };
+}
 
 // Precomputed bcrypt hash used to equalize response timing when an email is not found.
 const DUMMY_BCRYPT_HASH =
@@ -15,7 +26,7 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto): Promise<LoginResponse> {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
 

@@ -7,6 +7,7 @@ import {
   registerDecorator,
   ValidationOptions,
 } from 'class-validator';
+import { trimAndLowercase } from './transforms.js';
 
 /**
  * Validates that a string does not exceed the given UTF-8 byte length
@@ -40,9 +41,7 @@ export class RegisterDto {
   @IsNotEmpty()
   name!: string;
 
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @Transform(trimAndLowercase)
   @IsEmail()
   email!: string;
 
