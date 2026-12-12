@@ -43,8 +43,15 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
 - `ticketPrice`: Ticket price (stored safely, e.g., `Decimal` or integer minor units)
 - `totalSeats`: Total seat capacity (`>= 0`)
 - `seatsAvailable`: Remaining available seats (`0 <= seatsAvailable <= totalSeats`)
-- `previousDateTime` (optional/nullable): Preserves the prior `dateTime` when an event is rescheduled
 - `status`: `ACTIVE` or `CANCELLED` (default `ACTIVE`)
+
+### Reschedule Audit Trail (`EventChangeHistory`)
+- `id`: Unique identifier
+- `eventId`: Event reference (`onDelete: Cascade` if a 0-booking event is hard-deleted)
+- `previousDateTime`: Prior `dateTime` before reschedule
+- `newDateTime`: Updated `dateTime`
+- `changedBy`: Admin user ID who performed the reschedule
+- `changedAt`: Timestamp of the change
 
 ### Endpoints & Rules
 - `POST /api/events` (**Admin only**):
@@ -62,7 +69,7 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
   - Partial updates allowed (explicitly documented); `seatsAvailable` is **not** allowed in `PUT` (seat changes happen via `book`, `cancel`, and `add-seats`).
   - Rejects duplicate `eventCode` belonging to another event (`409 Conflict`).
   - Allows `ticketPrice` updates; existing bookings keep their snapshotted `totalPrice` (always use `booking.totalPrice` for historical booking prices).
-  - Allows `dateTime` rescheduling even when confirmed bookings exist, **provided the new `dateTime` is in the future**; preserves previous and new dates.
+  - Allows `dateTime` rescheduling even when confirmed bookings exist, **provided the new `dateTime` is in the future**; records an `EventChangeHistory` entry (`previousDateTime`, `newDateTime`, `changedBy`, `changedAt`) atomically when `dateTime` changes.
 - `DELETE /api/events/:id` (**Admin only**):
   - **Hybrid delete/cancel:** If `0` bookings exist, hard-deletes the event. If any bookings exist, executes in a transaction: marks the event `CANCELLED` (hidden from regular upcoming/search listings and unbookable, keeping `eventCode` reserved) and atomically marks all `CONFIRMED` bookings as `CANCELLED` (restoring `seatsAvailable` and preserving `booking.totalPrice` history).
 - `POST /api/events/:id/add-seats` (**Admin only**):
@@ -92,7 +99,7 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
   - Returns all bookings for the logged-in user.
 - `POST /api/bookings/:id/cancel` (**Protected — Booking owner only**):
   - Only the user who created the booking may cancel it (`403 Forbidden` otherwise, including for other users or Admins).
-  - Only allowed before the event starts (`event.dateTime > now`).
+  - Only allowed before the event starts (`event.dateTime > now`, using the event's current/rescheduled `dateTime`).
   - Cannot cancel an already-cancelled booking (`400`/`409`).
   - Executes atomically in a transaction: transitions `status` from `CONFIRMED` -> `CANCELLED` and returns `tickets` to `event.seatsAvailable`, preserving the booking record.
 
