@@ -1,11 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
-import { Prisma, type Event } from '@prisma/client';
+import { EventStatus, Prisma, type Event } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
+import { UpdateEventDto } from './dto/update-event.dto.js';
 
 function isEventCodeUniqueViolation(error: unknown): boolean {
   if (
@@ -66,5 +69,97 @@ export class EventsService {
       }
       throw error;
     }
+  }
+
+  async update(
+    id: string,
+    dto: UpdateEventDto,
+    adminUserId: string,
+  ): Promise<Event> {
+    return this.prisma.$transaction(async (tx) => {
+      // Lock the Event row first so concurrent reschedules serialize their audit chain.
+      const locked = await tx.$queryRaw<
+        Array<{ id: string; status: EventStatus; dateTime: Date }>
+      >`
+        SELECT "id", "status", "dateTime"
+        FROM "Event"
+        WHERE "id" = ${id}::uuid
+        FOR UPDATE
+      `;
+
+      if (locked.length === 0) {
+        throw new NotFoundException('Event not found');
+      }
+
+      const existing = locked[0];
+      if (existing.status !== 'ACTIVE') {
+        throw new ConflictException('Cancelled events cannot be updated');
+      }
+
+      const data: Prisma.EventUpdateInput = {};
+      if (dto.eventCode !== undefined) {
+        data.eventCode = dto.eventCode.trim().toUpperCase();
+      }
+      if (dto.name !== undefined) {
+        data.name = dto.name.trim();
+      }
+      if (dto.venue !== undefined) {
+        data.venue = dto.venue.trim();
+      }
+      if (dto.category !== undefined) {
+        data.category = dto.category;
+      }
+      if (dto.ticketPricePaise !== undefined) {
+        data.ticketPricePaise = dto.ticketPricePaise;
+      }
+
+      let newDateTime: Date | undefined;
+      let dateChanged = false;
+      if (dto.dateTime !== undefined) {
+        newDateTime = new Date(dto.dateTime);
+        if (Number.isNaN(newDateTime.getTime())) {
+          throw new BadRequestException('Invalid event dateTime');
+        }
+        dateChanged = newDateTime.getTime() !== existing.dateTime.getTime();
+        if (dateChanged) {
+          const [{ isFuture }] = await tx.$queryRaw<
+            Array<{ isFuture: boolean }>
+          >`
+            SELECT (${newDateTime}::timestamptz > clock_timestamp()) AS "isFuture"
+          `;
+          if (!isFuture) {
+            throw new BadRequestException(
+              'Event dateTime must be in the future',
+            );
+          }
+          data.dateTime = newDateTime;
+        }
+      }
+
+      let updated: Event;
+      try {
+        updated = await tx.event.update({
+          where: { id },
+          data,
+        });
+      } catch (error) {
+        if (isEventCodeUniqueViolation(error)) {
+          throw new ConflictException('Event code already exists');
+        }
+        throw error;
+      }
+
+      if (dateChanged && newDateTime) {
+        // Use clock_timestamp() while holding the Event row lock so concurrent
+        // reschedules never record an out-of-order transaction_timestamp().
+        await tx.$executeRaw`
+          INSERT INTO "EventChangeHistory" ("id", "eventId", "previousDateTime", "newDateTime", "changedById", "changedAt")
+          VALUES (${randomUUID()}::uuid, ${id}::uuid, ${existing.dateTime}, ${newDateTime}, ${adminUserId}::uuid, clock_timestamp())
+        `;
+      }
+
+      return updated;
+    },
+    { maxWait: 10_000, timeout: 15_000 });
   }
 }

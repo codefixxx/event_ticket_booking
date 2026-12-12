@@ -1,8 +1,21 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import {
+  type AuthenticatedUser,
+  JwtAuthGuard,
+} from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
+import { UpdateEventDto } from './dto/update-event.dto.js';
 import { EventsService } from './events.service.js';
 
 @Controller('api/events')
@@ -14,5 +27,15 @@ export class EventsController {
   @Roles('ADMIN')
   create(@Body() dto: CreateEventDto) {
     return this.eventsService.create(dto);
+  }
+
+  @Put(':id')
+  @Roles('ADMIN')
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateEventDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.eventsService.update(id, dto, user.id);
   }
 }
