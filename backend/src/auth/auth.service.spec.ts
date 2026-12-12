@@ -9,10 +9,10 @@ import { RegisterDto } from './dto/register.dto.js';
 
 describe('AuthService.register (U7: P2002 vs unrelated DB errors)', () => {
   let authService: AuthService;
-  let createUserMock: jest.Mock;
+  let createUserMock: jest.Mock<(args: unknown) => Promise<unknown>>;
 
   beforeEach(async () => {
-    createUserMock = jest.fn();
+    createUserMock = jest.fn<(args: unknown) => Promise<unknown>>();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
