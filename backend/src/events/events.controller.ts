@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -17,6 +19,7 @@ import {
   JwtAuthGuard,
 } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { AddSeatsDto } from './dto/add-seats.dto.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQueryDto } from './dto/list-events-query.dto.js';
 import { SearchEventsQueryDto } from './dto/search-events-query.dto.js';
@@ -55,6 +58,16 @@ export class EventsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.eventsService.update(id, dto, user.id);
+  }
+
+  @Post(':id/add-seats')
+  @HttpCode(HttpStatus.OK)
+  @Roles('ADMIN')
+  addSeats(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: AddSeatsDto,
+  ) {
+    return this.eventsService.addSeats(id, dto);
   }
 
   @Delete(':id')

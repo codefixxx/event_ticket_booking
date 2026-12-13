@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { EventStatus, Prisma, Role, type Event } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AddSeatsDto } from './dto/add-seats.dto.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { SearchEventsQueryDto } from './dto/search-events-query.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
@@ -222,6 +223,58 @@ export class EventsService {
       return updated;
     },
     { maxWait: 10_000, timeout: 15_000 });
+  }
+
+  async addSeats(id: string, dto: AddSeatsDto): Promise<Event> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const locked = await tx.$queryRaw<
+          Array<{
+            id: string;
+            status: EventStatus;
+            totalSeats: number;
+            dateTime: Date;
+          }>
+        >`
+          SELECT "id", "status", "totalSeats", "dateTime"
+          FROM "Event"
+          WHERE "id" = ${id}::uuid
+          FOR UPDATE
+        `;
+
+        if (locked.length === 0) {
+          throw new NotFoundException('Event not found');
+        }
+
+        const existing = locked[0];
+        if (existing.status !== 'ACTIVE') {
+          throw new ConflictException('Cannot add seats to a cancelled event');
+        }
+
+        const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`
+          SELECT clock_timestamp() AS "now"
+        `;
+
+        if (existing.dateTime.getTime() <= now.getTime()) {
+          throw new ConflictException('Cannot add seats to a past event');
+        }
+
+        if (existing.totalSeats + dto.seats > 100_000) {
+          throw new ConflictException(
+            'Adding seats would exceed maximum event capacity of 100000',
+          );
+        }
+
+        return tx.event.update({
+          where: { id },
+          data: {
+            totalSeats: { increment: dto.seats },
+            seatsAvailable: { increment: dto.seats },
+          },
+        });
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
   }
 
   async remove(
