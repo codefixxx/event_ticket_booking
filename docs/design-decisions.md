@@ -91,11 +91,11 @@ Locked-in design decisions for the **Incubyte Event Ticket Booking System** asse
 
 ### Endpoints & Invariants
 - `POST /api/events/:id/book` (**Protected — Authenticated**):
-  - `tickets` must be a whole number `>= 1` and `<= seatsAvailable`.
+  - `tickets` must be a whole number `>= 1` and `<= 200` (enforced by `CreateBookingDto` and PostgreSQL `chk_booking_tickets_bounds`), and `<= seatsAvailable`.
   - Cannot book an event whose `dateTime` has already passed.
   - Executes inside a database transaction with concurrency protection (e.g., conditional atomic update `seatsAvailable >= tickets` / row lock) so concurrent requests cannot oversell seats.
   - Decrements `seatsAvailable` by `tickets` and stores `totalPrice` snapshot.
-  - **Known Issue (Resolve before Book Tickets):** `ticketPricePaise <= 10,000,000` × `totalSeats <= 100,000` exceeds `INT4_MAX` (`2,147,483,647`). Either keep per-booking `tickets <= 200` (already in `chk_booking_tickets_bounds`, max `2,000,000,000`) + explicit overflow check, or migrate `totalPricePaise` to `BIGINT`.
+  - **INT4 Overflow Mitigation (Resolved):** `ticketPricePaise <= 10,000,000` × `totalSeats <= 100,000` can exceed `INT4_MAX` (`2,147,483,647`), so per-booking `tickets` is capped at `<= 200` in both `CreateBookingDto` (`@Max(200)`) and PostgreSQL `chk_booking_tickets_bounds` (max `totalPricePaise` = `2,000,000,000 < INT4_MAX`).
 - `GET /api/bookings/me` (**Protected — Authenticated**):
   - Returns all bookings for the logged-in user.
 - `POST /api/bookings/:id/cancel` (**Protected — Booking owner only**):
