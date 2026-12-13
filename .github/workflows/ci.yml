@@ -1,0 +1,188 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-ci:
+    name: Backend Lint, Build, Unit & PostgreSQL E2E
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: neondb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d neondb_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Configure backend test environment
+        working-directory: backend
+        run: |
+          cat <<'EOF' > .env.test
+          DATABASE_URL="postgresql://postgres:postgres@localhost:5432/neondb_test"
+          DATABASE_URL_UNPOOLED="postgresql://postgres:postgres@localhost:5432/neondb_test"
+          JWT_SECRET="ci-test-jwt-secret-change-in-prod"
+          JWT_EXPIRES_IN="1d"
+          ADMIN_NAME="CI Admin"
+          ADMIN_EMAIL="admin@test.local"
+          ADMIN_PASSWORD="AdminPass123!"
+          EOF
+
+      - name: Generate Prisma client and deploy migrations
+        working-directory: backend
+        env:
+          NODE_ENV: test
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - name: Lint backend
+        working-directory: backend
+        run: npm run lint
+
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
+
+      - name: Run backend PostgreSQL E2E tests
+        working-directory: backend
+        run: npm run test:e2e
+
+  frontend-ci:
+    name: Frontend Lint, Build & Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Run frontend unit & component tests
+        working-directory: frontend
+        run: npm test
+
+  playwright-e2e:
+    name: Full-Stack Playwright E2E
+    needs: [backend-ci, frontend-ci]
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: neondb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d neondb_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm --prefix backend ci
+          npm --prefix frontend ci
+
+      - name: Configure backend test environment
+        working-directory: backend
+        run: |
+          cat <<'EOF' > .env.test
+          DATABASE_URL="postgresql://postgres:postgres@localhost:5432/neondb_test"
+          DATABASE_URL_UNPOOLED="postgresql://postgres:postgres@localhost:5432/neondb_test"
+          JWT_SECRET="e2e-test-jwt-secret"
+          JWT_EXPIRES_IN="1d"
+          ADMIN_NAME="E2E Admin"
+          ADMIN_EMAIL="admin@test.local"
+          ADMIN_PASSWORD="AdminPass123!"
+          EOF
+
+      - name: Prepare backend database and build
+        working-directory: backend
+        env:
+          NODE_ENV: test
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run build
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install chromium --with-deps
+
+      - name: Run Playwright E2E tests
+        working-directory: frontend
+        env:
+          CI: true
+        run: npm run test:e2e
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
