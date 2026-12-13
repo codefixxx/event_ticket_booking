@@ -21,11 +21,22 @@ interface LoginLocationState {
   registeredMessage?: string;
 }
 
-export function LoginPage() {
+export interface LoginFormProps {
+  registeredMessage?: string | null;
+  onSwitchToRegister?: () => void;
+  inDialog?: boolean;
+}
+
+export function LoginForm({
+  registeredMessage,
+  onSwitchToRegister,
+  inDialog = false,
+}: LoginFormProps) {
   const { setSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as LoginLocationState | null) ?? null;
+  const successBanner = registeredMessage ?? state?.registeredMessage ?? null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,6 +70,88 @@ export function LoginPage() {
     }
   };
 
+  const fields = (
+    <>
+      {successBanner && !error && (
+        <Alert>
+          <AlertDescription>{successBanner}</AlertDescription>
+        </Alert>
+      )}
+
+      {error && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="space-y-2">
+        <Label htmlFor="login-email">Email</Label>
+        <Input
+          id="login-email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="login-password">Password</Label>
+        <Input
+          id="login-password"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+      </div>
+    </>
+  );
+
+  const actions = (
+    <>
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
+        {isSubmitting ? 'Signing in...' : 'Sign in'}
+      </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{' '}
+        {onSwitchToRegister ? (
+          <button
+            type="button"
+            onClick={onSwitchToRegister}
+            className="text-primary underline"
+          >
+            Register
+          </button>
+        ) : (
+          <Link to="/register" className="text-primary underline">
+            Register
+          </Link>
+        )}
+      </p>
+    </>
+  );
+
+  if (inDialog) {
+    return (
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        <div className="space-y-4">{fields}</div>
+        <div className="flex flex-col gap-3">{actions}</div>
+      </form>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+      <CardContent className="space-y-4">{fields}</CardContent>
+      <CardFooter className="flex flex-col gap-3 pt-4">{actions}</CardFooter>
+    </form>
+  );
+}
+
+export function LoginPage() {
   return (
     <section
       aria-labelledby="login-heading"
@@ -76,61 +169,7 @@ export function LoginPage() {
           </CardDescription>
         </CardHeader>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <CardContent className="space-y-4">
-            {state?.registeredMessage && !error && (
-              <Alert>
-                <AlertDescription>{state.registeredMessage}</AlertDescription>
-              </Alert>
-            )}
-
-            {error && (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="login-email">Email</Label>
-              <Input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="login-password">Password</Label>
-              <Input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-          </CardContent>
-
-          <CardFooter className="flex flex-col gap-3 pt-4">
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Signing in...' : 'Sign in'}
-            </Button>
-            <p className="text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
-              <Link to="/register" className="text-primary underline">
-                Register
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
+        <LoginForm />
       </Card>
     </section>
   );

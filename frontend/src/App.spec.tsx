@@ -22,8 +22,9 @@ describe('App routing & role protection foundation', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Login' }),
+      screen.getByRole('heading', { name: 'Login' }),
     ).toBeInTheDocument();
   });
 

@@ -4,8 +4,7 @@ import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { BookingsPage } from '@/pages/BookingsPage';
 import { EventsPage } from '@/pages/EventsPage';
-import { LoginPage } from '@/pages/LoginPage';
-import { RegisterPage } from '@/pages/RegisterPage';
+import { LandingPage } from '@/pages/LandingPage';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -27,7 +26,7 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
 
 function RootRedirect() {
   const { isAuthenticated } = useAuth();
-  return <Navigate to={isAuthenticated ? '/events' : '/login'} replace />;
+  return <Navigate to={isAuthenticated ? '/events' : '/'} replace />;
 }
 
 export function AppRoutes() {
@@ -35,10 +34,18 @@ export function AppRoutes() {
     <Layout>
       <Routes>
         <Route
+          path="/"
+          element={
+            <PublicOnlyRoute>
+              <LandingPage key="home" />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
           path="/login"
           element={
             <PublicOnlyRoute>
-              <LoginPage />
+              <LandingPage key="login" initialAuthMode="login" />
             </PublicOnlyRoute>
           }
         />
@@ -46,7 +53,7 @@ export function AppRoutes() {
           path="/register"
           element={
             <PublicOnlyRoute>
-              <RegisterPage />
+              <LandingPage key="register" initialAuthMode="register" />
             </PublicOnlyRoute>
           }
         />

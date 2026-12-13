@@ -63,7 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3">
           <Link
-            to={isAuthenticated ? '/events' : '/login'}
+            to={isAuthenticated ? '/events' : '/'}
             className="flex items-center gap-2 font-semibold tracking-tight"
           >
             <Ticket className="h-5 w-5" aria-hidden="true" />
