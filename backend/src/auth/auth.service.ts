@@ -4,8 +4,9 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Prisma, type Role } from '@prisma/client';
+import { type Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { isUniqueConstraintViolation } from '../prisma/prisma-helpers.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -31,31 +32,6 @@ export interface LoginResponse {
 // Precomputed bcrypt hash used to equalize response timing when an email is not found.
 const DUMMY_BCRYPT_HASH =
   '$2b$10$CwTycUXWue0Thq9StjUM0uJ8hY4i3jG0f7pG2fH6wD2tN3lL5Z2yW';
-
-function isEmailUniqueViolation(error: unknown): boolean {
-  if (
-    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-    error.code !== 'P2002'
-  ) {
-    return false;
-  }
-
-  const target = error.meta?.target;
-  if (Array.isArray(target) && target.includes('email')) {
-    return true;
-  }
-
-  const driverFields = (
-    error.meta?.driverAdapterError as
-      | { cause?: { constraint?: { fields?: string[] } } }
-      | undefined
-  )?.cause?.constraint?.fields;
-  if (Array.isArray(driverFields) && driverFields.includes('email')) {
-    return true;
-  }
-
-  return error.message.includes('User_email_key');
-}
 
 @Injectable()
 export class AuthService {
@@ -87,7 +63,7 @@ export class AuthService {
         createdAt: user.createdAt,
       };
     } catch (error) {
-      if (isEmailUniqueViolation(error)) {
+      if (isUniqueConstraintViolation(error, 'email', 'User_email_key')) {
         throw new ConflictException('Email is already registered');
       }
       throw error;

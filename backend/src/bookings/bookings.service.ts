@@ -5,6 +5,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BookingStatus, EventStatus, type Booking } from '@prisma/client';
+import {
+  DEFAULT_TX_OPTIONS,
+  getDbClockTimestamp,
+} from '../prisma/prisma-helpers.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 
@@ -63,9 +67,7 @@ export class BookingsService {
           throw new ConflictException('Cancelled events cannot be booked');
         }
 
-        const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`
-          SELECT clock_timestamp() AS "now"
-        `;
+        const now = await getDbClockTimestamp(tx);
 
         if (existing.dateTime.getTime() <= now.getTime()) {
           throw new ConflictException('Past events cannot be booked');
@@ -96,7 +98,7 @@ export class BookingsService {
           },
         });
       },
-      { maxWait: 10_000, timeout: 15_000 },
+      { ...DEFAULT_TX_OPTIONS },
     );
   }
 
@@ -149,9 +151,7 @@ export class BookingsService {
           throw new ConflictException('Booking is already cancelled');
         }
 
-        const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`
-          SELECT clock_timestamp() AS "now"
-        `;
+        const now = await getDbClockTimestamp(tx);
         if (lockedEvents[0].dateTime.getTime() <= now.getTime()) {
           throw new ConflictException(
             'Cannot cancel booking after event has started',
@@ -177,7 +177,7 @@ export class BookingsService {
 
         return updatedBooking;
       },
-      { maxWait: 10_000, timeout: 15_000 },
+      { ...DEFAULT_TX_OPTIONS },
     );
   }
 }

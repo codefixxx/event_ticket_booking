@@ -7,36 +7,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EventStatus, Prisma, Role, type Event } from '@prisma/client';
+import {
+  DEFAULT_TX_OPTIONS,
+  getDbClockTimestamp,
+  isUniqueConstraintViolation,
+} from '../prisma/prisma-helpers.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AddSeatsDto } from './dto/add-seats.dto.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { SearchEventsQueryDto } from './dto/search-events-query.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
-
-function isEventCodeUniqueViolation(error: unknown): boolean {
-  if (
-    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-    error.code !== 'P2002'
-  ) {
-    return false;
-  }
-
-  const target = error.meta?.target;
-  if (Array.isArray(target) && target.includes('eventCode')) {
-    return true;
-  }
-
-  const driverFields = (
-    error.meta?.driverAdapterError as
-      | { cause?: { constraint?: { fields?: string[] } } }
-      | undefined
-  )?.cause?.constraint?.fields;
-  if (Array.isArray(driverFields) && driverFields.includes('eventCode')) {
-    return true;
-  }
-
-  return error.message.includes('Event_eventCode_key');
-}
 
 @Injectable()
 export class EventsService {
@@ -126,7 +106,7 @@ export class EventsService {
         },
       });
     } catch (error) {
-      if (isEventCodeUniqueViolation(error)) {
+      if (isUniqueConstraintViolation(error, 'eventCode', 'Event_eventCode_key')) {
         throw new ConflictException('Event code already exists');
       }
       throw error;
@@ -205,7 +185,7 @@ export class EventsService {
           data,
         });
       } catch (error) {
-        if (isEventCodeUniqueViolation(error)) {
+        if (isUniqueConstraintViolation(error, 'eventCode', 'Event_eventCode_key')) {
           throw new ConflictException('Event code already exists');
         }
         throw error;
@@ -222,7 +202,7 @@ export class EventsService {
 
       return updated;
     },
-    { maxWait: 10_000, timeout: 15_000 });
+    { ...DEFAULT_TX_OPTIONS });
   }
 
   async addSeats(id: string, dto: AddSeatsDto): Promise<Event> {
@@ -251,9 +231,7 @@ export class EventsService {
           throw new ConflictException('Cannot add seats to a cancelled event');
         }
 
-        const [{ now }] = await tx.$queryRaw<Array<{ now: Date }>>`
-          SELECT clock_timestamp() AS "now"
-        `;
+        const now = await getDbClockTimestamp(tx);
 
         if (existing.dateTime.getTime() <= now.getTime()) {
           throw new ConflictException('Cannot add seats to a past event');
@@ -273,7 +251,7 @@ export class EventsService {
           },
         });
       },
-      { maxWait: 10_000, timeout: 15_000 },
+      { ...DEFAULT_TX_OPTIONS },
     );
   }
 
@@ -341,7 +319,7 @@ export class EventsService {
 
         return { action: 'CANCELLED' as const, event: updatedEvent };
       },
-      { maxWait: 10_000, timeout: 15_000 },
+      { ...DEFAULT_TX_OPTIONS },
     );
   }
 }
