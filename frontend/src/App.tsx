@@ -2,19 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { AdminEventsPage } from '@/pages/AdminEventsPage';
 import { BookingsPage } from '@/pages/BookingsPage';
 import { EventsPage } from '@/pages/EventsPage';
 import { LandingPage } from '@/pages/LandingPage';
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <section aria-labelledby="page-heading">
-      <h1 id="page-heading" className="text-2xl font-bold tracking-tight">
-        {title}
-      </h1>
-    </section>
-  );
-}
 
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -77,7 +68,7 @@ export function AppRoutes() {
           path="/admin/events"
           element={
             <ProtectedRoute requiredRole="ADMIN">
-              <PlaceholderPage title="Admin Event Management" />
+              <AdminEventsPage />
             </ProtectedRoute>
           }
         />

@@ -53,3 +53,68 @@ export function searchEventsRequest(
     },
   );
 }
+
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  ticketPricePaise: number;
+  totalSeats: number;
+}
+
+export type UpdateEventPayload = Partial<Omit<CreateEventPayload, 'totalSeats'>>;
+
+export function createEventRequest(
+  token: string,
+  payload: CreateEventPayload,
+  onUnauthorized?: () => void,
+): Promise<EventItem> {
+  return apiRequest<EventItem>('/api/events', {
+    method: 'POST',
+    body: payload,
+    token,
+    onUnauthorized,
+  });
+}
+
+export function updateEventRequest(
+  token: string,
+  eventId: string,
+  payload: UpdateEventPayload,
+  onUnauthorized?: () => void,
+): Promise<EventItem> {
+  return apiRequest<EventItem>(`/api/events/${eventId}`, {
+    method: 'PUT',
+    body: payload,
+    token,
+    onUnauthorized,
+  });
+}
+
+export function addSeatsRequest(
+  token: string,
+  eventId: string,
+  seats: number,
+  onUnauthorized?: () => void,
+): Promise<EventItem> {
+  return apiRequest<EventItem>(`/api/events/${eventId}/add-seats`, {
+    method: 'POST',
+    body: { seats },
+    token,
+    onUnauthorized,
+  });
+}
+
+export function deleteEventRequest(
+  token: string,
+  eventId: string,
+  onUnauthorized?: () => void,
+): Promise<unknown> {
+  return apiRequest<unknown>(`/api/events/${eventId}`, {
+    method: 'DELETE',
+    token,
+    onUnauthorized,
+  });
+}
