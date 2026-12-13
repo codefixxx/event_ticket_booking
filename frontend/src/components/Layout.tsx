@@ -1,13 +1,62 @@
-import { LogOut, Ticket } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { LogOut, Moon, Sun, Ticket } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 
+const THEME_STORAGE_KEY = 'etb_theme';
+type Theme = 'light' | 'dark';
+
+function getInitialTheme(): Theme {
+  if (typeof window === 'undefined') return 'light';
+  const saved = localStorage.getItem(THEME_STORAGE_KEY);
+  if (saved === 'light' || saved === 'dark') {
+    return saved;
+  }
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  return 'light';
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
   const location = useLocation();
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next: Theme = prev === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
+  const themeToggleButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={toggleTheme}
+      aria-label={
+        theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+      }
+    >
+      {theme === 'dark' ? (
+        <Sun className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <Moon className="h-4 w-4" aria-hidden="true" />
+      )}
+    </Button>
+  );
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -73,6 +122,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   <LogOut className="mr-1 h-4 w-4" aria-hidden="true" />
                   Logout
                 </Button>
+                {themeToggleButton}
               </div>
             </nav>
           ) : (
@@ -99,6 +149,7 @@ export function Layout({ children }: { children: ReactNode }) {
               >
                 Register
               </Link>
+              {themeToggleButton}
             </nav>
           )}
         </div>
