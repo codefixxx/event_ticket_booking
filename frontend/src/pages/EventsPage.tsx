@@ -54,6 +54,7 @@ export function EventsPage() {
   );
   const [bookingEventId, setBookingEventId] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Search/filter state
   const [nameFilter, setNameFilter] = useState('');
@@ -85,26 +86,64 @@ export function EventsPage() {
               signal,
               onUnauthorized: logout,
             });
-        setEvents(data);
+        if (!signal?.aborted) {
+          setEvents(data);
+          setNowMs(Date.now());
+        }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(
-          err instanceof ApiError
-            ? err.messages.join(', ')
-            : 'Failed to load events.',
-        );
+        if (!signal?.aborted) {
+          setError(
+            err instanceof ApiError
+              ? err.messages.join(', ')
+              : 'Failed to load events.',
+          );
+        }
       } finally {
-        setIsLoading(false);
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [accessToken, logout],
   );
 
   useEffect(() => {
+    if (!accessToken) return;
     const controller = new AbortController();
-    void fetchEvents(activeSearch, controller.signal);
+
+    const request = activeSearch
+      ? searchEventsRequest(accessToken, activeSearch, {
+          signal: controller.signal,
+          onUnauthorized: logout,
+        })
+      : listEventsRequest(accessToken, {
+          signal: controller.signal,
+          onUnauthorized: logout,
+        });
+
+    request
+      .then((data) => {
+        setEvents(data);
+        setNowMs(Date.now());
+        setError(null);
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(
+          err instanceof ApiError
+            ? err.messages.join(', ')
+            : 'Failed to load events.',
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
     return () => controller.abort();
-  }, [fetchEvents, activeSearch]);
+  }, [accessToken, logout, activeSearch]);
 
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -168,7 +207,11 @@ export function EventsPage() {
     };
 
     const hasAnyFilter = Object.keys(params).length > 0;
-    setActiveSearch(hasAnyFilter ? params : null);
+    const nextSearch = hasAnyFilter ? params : null;
+    if (nextSearch !== null || activeSearch !== null) {
+      setIsLoading(true);
+      setActiveSearch(nextSearch);
+    }
   };
 
   const handleReset = () => {
@@ -181,7 +224,10 @@ export function EventsPage() {
     setMaxPriceFilter('');
     setError(null);
     setBookingSuccess(null);
-    setActiveSearch(null);
+    if (activeSearch !== null) {
+      setIsLoading(true);
+      setActiveSearch(null);
+    }
   };
 
   const handleBook = async (evt: EventItem) => {
@@ -223,8 +269,6 @@ export function EventsPage() {
       setBookingEventId(null);
     }
   };
-
-  const nowMs = Date.now();
 
   return (
     <section aria-labelledby="events-heading" className="space-y-6">

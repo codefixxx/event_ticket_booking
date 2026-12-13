@@ -1,11 +1,31 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
-import { AdminEventsPage } from '@/pages/AdminEventsPage';
-import { BookingsPage } from '@/pages/BookingsPage';
-import { EventsPage } from '@/pages/EventsPage';
+import { Skeleton } from '@/components/ui/skeleton';
 import { LandingPage } from '@/pages/LandingPage';
+
+const EventsPage = lazy(() =>
+  import('@/pages/EventsPage').then((m) => ({ default: m.EventsPage })),
+);
+const BookingsPage = lazy(() =>
+  import('@/pages/BookingsPage').then((m) => ({ default: m.BookingsPage })),
+);
+const AdminEventsPage = lazy(() =>
+  import('@/pages/AdminEventsPage').then((m) => ({
+    default: m.AdminEventsPage,
+  })),
+);
+
+function RouteFallback() {
+  return (
+    <div className="space-y-4 py-4" aria-busy="true">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-32 w-full" />
+    </div>
+  );
+}
 
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
@@ -52,7 +72,9 @@ export function AppRoutes() {
           path="/events"
           element={
             <ProtectedRoute>
-              <EventsPage />
+              <Suspense fallback={<RouteFallback />}>
+                <EventsPage />
+              </Suspense>
             </ProtectedRoute>
           }
         />
@@ -60,7 +82,9 @@ export function AppRoutes() {
           path="/bookings"
           element={
             <ProtectedRoute>
-              <BookingsPage />
+              <Suspense fallback={<RouteFallback />}>
+                <BookingsPage />
+              </Suspense>
             </ProtectedRoute>
           }
         />
@@ -68,7 +92,9 @@ export function AppRoutes() {
           path="/admin/events"
           element={
             <ProtectedRoute requiredRole="ADMIN">
-              <AdminEventsPage />
+              <Suspense fallback={<RouteFallback />}>
+                <AdminEventsPage />
+              </Suspense>
             </ProtectedRoute>
           }
         />
