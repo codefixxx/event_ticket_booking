@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { BookingsPage } from '@/pages/BookingsPage';
 import { EventsPage } from '@/pages/EventsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
@@ -61,7 +62,7 @@ export function AppRoutes() {
           path="/bookings"
           element={
             <ProtectedRoute>
-              <PlaceholderPage title="My Bookings" />
+              <BookingsPage />
             </ProtectedRoute>
           }
         />
