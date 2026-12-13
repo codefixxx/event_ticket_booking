@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { EventStatus, Prisma, type Event } from '@prisma/client';
+import { EventStatus, Prisma, Role, type Event } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
@@ -38,6 +39,22 @@ function isEventCodeUniqueViolation(error: unknown): boolean {
 @Injectable()
 export class EventsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(includePast: boolean, role: Role): Promise<Event[]> {
+    if (includePast && role !== 'ADMIN') {
+      throw new ForbiddenException('Only admins can include past events');
+    }
+
+    const now = new Date();
+
+    return this.prisma.event.findMany({
+      where: {
+        status: 'ACTIVE',
+        ...(includePast ? {} : { dateTime: { gte: now } }),
+      },
+      orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+    });
+  }
 
   async create(dto: CreateEventDto): Promise<Event> {
     const eventCode = dto.eventCode.trim().toUpperCase();

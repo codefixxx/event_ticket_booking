@@ -2,10 +2,12 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -16,6 +18,7 @@ import {
 } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
+import { ListEventsQueryDto } from './dto/list-events-query.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { EventsService } from './events.service.js';
 
@@ -23,6 +26,14 @@ import { EventsService } from './events.service.js';
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
+
+  @Get()
+  findAll(
+    @Query() query: ListEventsQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.eventsService.findAll(query.includePast === true, user.role);
+  }
 
   @Post()
   @Roles('ADMIN')
