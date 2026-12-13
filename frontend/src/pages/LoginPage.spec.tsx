@@ -147,4 +147,51 @@ describe('LoginPage', () => {
     );
     expect(localStorage.getItem('etb_auth_session')).toContain('jwt-123');
   });
+
+  it('L6: prevents open redirect when location state from.pathname is external or protocol-relative', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          accessToken: 'jwt-123',
+          user: {
+            id: 'u1',
+            name: 'Alice',
+            email: 'alice@example.com',
+            role: 'USER',
+          },
+        }),
+        { status: 200 },
+      ),
+    );
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/login', state: { from: { pathname: '//evil.example' } } },
+        ]}
+      >
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/events" element={<h1>Upcoming Events</h1>} />
+            <Route path="//evil.example" element={<h1>Evil Target</h1>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/email/i), 'alice@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'Password123!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: 'Upcoming Events' }),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole('heading', { name: 'Evil Target' }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -195,6 +195,12 @@ export function EventsPage() {
       setError('Ticket quantity must be a whole number between 1 and 200.');
       return;
     }
+    if (qty > evt.seatsAvailable) {
+      setError(
+        `Only ${evt.seatsAvailable} ${evt.seatsAvailable === 1 ? 'seat' : 'seats'} available.`,
+      );
+      return;
+    }
 
     setBookingEventId(evt.id);
     try {

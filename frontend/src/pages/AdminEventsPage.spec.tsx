@@ -87,7 +87,7 @@ describe('AdminEventsPage', () => {
     renderAdminEventsPage();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /failed to load events/i,
+      /server error/i,
     );
 
     const user = userEvent.setup();

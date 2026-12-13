@@ -25,7 +25,9 @@ describe('apiRequest', () => {
       'http://localhost:3000/api/events',
       expect.objectContaining({
         method: 'POST',
+        credentials: 'omit',
         headers: {
+          Accept: 'application/json',
           'Content-Type': 'application/json',
           Authorization: 'Bearer jwt-token',
         },
@@ -55,5 +57,39 @@ describe('apiRequest', () => {
     } satisfies Partial<ApiError>);
 
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects cross-origin or protocol-relative paths without calling fetch', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+
+    await expect(
+      apiRequest('https://evil.example/steal', { token: 'jwt-token' }),
+    ).rejects.toThrow();
+    await expect(
+      apiRequest('//evil.example/steal', { token: 'jwt-token' }),
+    ).rejects.toThrow();
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sanitizes 5xx server errors and rejects malformed JSON on 200 responses', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ message: 'PrismaClientKnownRequestError: secret' }),
+          { status: 500 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response('<html>not-json</html>', { status: 200 }));
+
+    await expect(apiRequest('/api/events')).rejects.toMatchObject({
+      status: 500,
+      messages: ['Server error. Please try again later.'],
+    });
+
+    await expect(apiRequest('/api/events')).rejects.toMatchObject({
+      status: 200,
+      messages: ['Invalid response from server'],
+    });
   });
 });

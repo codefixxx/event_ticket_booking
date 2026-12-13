@@ -21,6 +21,20 @@ interface LoginLocationState {
   registeredMessage?: string;
 }
 
+function sanitizeRedirectPath(pathname?: string): string {
+  if (
+    !pathname ||
+    !pathname.startsWith('/') ||
+    pathname.startsWith('//') ||
+    pathname.startsWith('/\\') ||
+    pathname === '/login' ||
+    pathname === '/register'
+  ) {
+    return '/events';
+  }
+  return pathname;
+}
+
 export interface LoginFormProps {
   registeredMessage?: string | null;
   onSwitchToRegister?: () => void;
@@ -57,7 +71,7 @@ export function LoginForm({
     try {
       const response = await loginRequest({ email: trimmedEmail, password });
       setSession(response);
-      const target = state?.from?.pathname || '/events';
+      const target = sanitizeRedirectPath(state?.from?.pathname);
       navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -165,7 +179,7 @@ export function LoginPage() {
             </h1>
           </CardTitle>
           <CardDescription>
-            Sign in to browse upcoming events and manage your bookings.
+            Sign in to view events and your bookings.
           </CardDescription>
         </CardHeader>
 

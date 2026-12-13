@@ -265,4 +265,42 @@ describe('EventsPage', () => {
       expect(screen.getByText('3 / 100 seats left')).toBeInTheDocument(),
     );
   });
+
+  it('E7: rejects ticket quantity exceeding seatsAvailable locally and renders event text safely without HTML execution', async () => {
+    const user = userEvent.setup();
+    const xssName = '<img src=x onerror=alert(1)>';
+    const xssVenue = '<script>window.__xss=true</script>';
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          makeEvent({
+            id: 'evt-xss',
+            name: xssName,
+            venue: xssVenue,
+            seatsAvailable: 2,
+          }),
+        ]),
+        { status: 200 },
+      ),
+    );
+
+    renderEventsPage();
+    expect(await screen.findByText(xssName)).toBeInTheDocument();
+    expect(
+      screen.getByText(/<script>window\.__xss=true<\/script>/),
+    ).toBeInTheDocument();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
+    expect(document.querySelector('script')).toBeNull();
+
+    const qtyInput = screen.getByLabelText(/tickets/i);
+    await user.clear(qtyInput);
+    await user.type(qtyInput, '3');
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /only 2 seats? available/i,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
