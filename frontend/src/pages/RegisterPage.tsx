@@ -1,7 +1,164 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { registerRequest } from '@/api/auth';
+import { ApiError } from '@/api/client';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+const utf8Encoder = new TextEncoder();
+
 export function RegisterPage() {
+  const navigate = useNavigate();
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      setError('Name is required');
+      return;
+    }
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setError('Please enter a valid email address');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
+    if (utf8Encoder.encode(password).length > 72) {
+      setError('Password must not exceed 72 UTF-8 bytes');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await registerRequest({
+        name: trimmedName,
+        email: trimmedEmail,
+        password,
+      });
+      navigate('/login', {
+        replace: true,
+        state: {
+          registeredMessage: 'Account created successfully. Please sign in.',
+        },
+      });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.messages.join(', '));
+      } else {
+        setError('Unable to create account. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <section aria-labelledby="page-heading">
-      <h1 id="page-heading">Register</h1>
+    <section
+      aria-labelledby="register-heading"
+      className="mx-auto max-w-md py-8"
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h1
+              id="register-heading"
+              className="text-2xl font-bold tracking-tight"
+            >
+              Register
+            </h1>
+          </CardTitle>
+          <CardDescription>
+            Create an account to book tickets for upcoming events.
+          </CardDescription>
+        </CardHeader>
+
+        <form onSubmit={handleSubmit} noValidate>
+          <CardContent className="space-y-4">
+            {error && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="register-name">Name</Label>
+              <Input
+                id="register-name"
+                type="text"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="register-email">Email</Label>
+              <Input
+                id="register-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="register-password">Password</Label>
+              <Input
+                id="register-password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                8 characters minimum, up to 72 UTF-8 bytes.
+              </p>
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex flex-col gap-3 pt-4">
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Creating account...' : 'Create account'}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Already have an account?{' '}
+              <Link to="/login" className="text-primary underline">
+                Login
+              </Link>
+            </p>
+          </CardFooter>
+        </form>
+      </Card>
     </section>
   );
 }

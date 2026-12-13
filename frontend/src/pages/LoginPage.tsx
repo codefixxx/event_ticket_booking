@@ -1,7 +1,137 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { loginRequest } from '@/api/auth';
+import { ApiError } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
+interface LoginLocationState {
+  from?: { pathname?: string };
+  registeredMessage?: string;
+}
+
 export function LoginPage() {
+  const { setSession } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = (location.state as LoginLocationState | null) ?? null;
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError('Email and password are required');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await loginRequest({ email: trimmedEmail, password });
+      setSession(response);
+      const target = state?.from?.pathname || '/events';
+      navigate(target, { replace: true });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.messages.join(', '));
+      } else {
+        setError('Unable to sign in. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <section aria-labelledby="page-heading">
-      <h1 id="page-heading">Login</h1>
+    <section
+      aria-labelledby="login-heading"
+      className="mx-auto max-w-md py-8"
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h1 id="login-heading" className="text-2xl font-bold tracking-tight">
+              Login
+            </h1>
+          </CardTitle>
+          <CardDescription>
+            Sign in to browse upcoming events and manage your bookings.
+          </CardDescription>
+        </CardHeader>
+
+        <form onSubmit={handleSubmit} noValidate>
+          <CardContent className="space-y-4">
+            {state?.registeredMessage && !error && (
+              <Alert>
+                <AlertDescription>{state.registeredMessage}</AlertDescription>
+              </Alert>
+            )}
+
+            {error && (
+              <Alert variant="destructive" role="alert">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="login-email">Email</Label>
+              <Input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="login-password">Password</Label>
+              <Input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+          </CardContent>
+
+          <CardFooter className="flex flex-col gap-3 pt-4">
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
+            </Button>
+            <p className="text-sm text-muted-foreground">
+              Don&apos;t have an account?{' '}
+              <Link to="/register" className="text-primary underline">
+                Register
+              </Link>
+            </p>
+          </CardFooter>
+        </form>
+      </Card>
     </section>
   );
 }

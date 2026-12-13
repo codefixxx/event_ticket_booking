@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { LoginPage } from '@/pages/LoginPage';
+import { RegisterPage } from '@/pages/RegisterPage';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -34,7 +36,7 @@ export function AppRoutes() {
           path="/login"
           element={
             <PublicOnlyRoute>
-              <PlaceholderPage title="Login" />
+              <LoginPage />
             </PublicOnlyRoute>
           }
         />
@@ -42,7 +44,7 @@ export function AppRoutes() {
           path="/register"
           element={
             <PublicOnlyRoute>
-              <PlaceholderPage title="Register" />
+              <RegisterPage />
             </PublicOnlyRoute>
           }
         />
