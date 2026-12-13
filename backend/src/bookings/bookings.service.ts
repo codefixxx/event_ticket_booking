@@ -11,6 +11,26 @@ import { CreateBookingDto } from './dto/create-booking.dto.js';
 export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findMyBookings(userId: string) {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      include: {
+        event: {
+          select: {
+            id: true,
+            eventCode: true,
+            name: true,
+            venue: true,
+            category: true,
+            dateTime: true,
+            status: true,
+          },
+        },
+      },
+      orderBy: [{ bookedAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
   async book(
     eventId: string,
     userId: string,

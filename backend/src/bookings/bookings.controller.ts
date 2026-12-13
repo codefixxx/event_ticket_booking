@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
@@ -19,6 +20,11 @@ import { CreateBookingDto } from './dto/create-booking.dto.js';
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
+
+  @Get('bookings/me')
+  findMyBookings(@CurrentUser() user: AuthenticatedUser) {
+    return this.bookingsService.findMyBookings(user.id);
+  }
 
   @Post('events/:id/book')
   book(
