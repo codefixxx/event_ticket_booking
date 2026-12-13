@@ -39,10 +39,6 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - name: Install backend dependencies
-        working-directory: backend
-        run: npm ci
-
       - name: Configure backend test environment
         working-directory: backend
         run: |
@@ -55,6 +51,12 @@ jobs:
           ADMIN_EMAIL="admin@test.local"
           ADMIN_PASSWORD="AdminPass123!"
           EOF
+
+      - name: Install backend dependencies
+        working-directory: backend
+        env:
+          NODE_ENV: test
+        run: npm ci
 
       - name: Generate Prisma client and deploy migrations
         working-directory: backend
@@ -140,11 +142,6 @@ jobs:
             backend/package-lock.json
             frontend/package-lock.json
 
-      - name: Install dependencies
-        run: |
-          npm --prefix backend ci
-          npm --prefix frontend ci
-
       - name: Configure backend test environment
         working-directory: backend
         run: |
@@ -157,6 +154,13 @@ jobs:
           ADMIN_EMAIL="admin@test.local"
           ADMIN_PASSWORD="AdminPass123!"
           EOF
+
+      - name: Install dependencies
+        env:
+          NODE_ENV: test
+        run: |
+          npm --prefix backend ci
+          npm --prefix frontend ci
 
       - name: Prepare backend database and build
         working-directory: backend
