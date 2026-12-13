@@ -263,7 +263,7 @@ export function BookingsPage() {
                 <CardFooter>
                   <Button
                     type="button"
-                    variant="destructive"
+                    variant={canCancel ? 'destructive' : 'outline'}
                     size="sm"
                     disabled={!canCancel || cancellingId === booking.id}
                     onClick={() => handleCancel(booking)}
