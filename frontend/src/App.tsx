@@ -1,0 +1,89 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { Layout } from '@/components/Layout';
+import { ProtectedRoute } from '@/components/ProtectedRoute';
+
+function PlaceholderPage({ title }: { title: string }) {
+  return (
+    <section aria-labelledby="page-heading">
+      <h1 id="page-heading" className="text-2xl font-bold tracking-tight">
+        {title}
+      </h1>
+    </section>
+  );
+}
+
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  if (isAuthenticated) {
+    return <Navigate to="/events" replace />;
+  }
+  return <>{children}</>;
+}
+
+function RootRedirect() {
+  const { isAuthenticated } = useAuth();
+  return <Navigate to={isAuthenticated ? '/events' : '/login'} replace />;
+}
+
+export function AppRoutes() {
+  return (
+    <Layout>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            <PublicOnlyRoute>
+              <PlaceholderPage title="Login" />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <PublicOnlyRoute>
+              <PlaceholderPage title="Register" />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route
+          path="/events"
+          element={
+            <ProtectedRoute>
+              <PlaceholderPage title="Upcoming Events" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/bookings"
+          element={
+            <ProtectedRoute>
+              <PlaceholderPage title="My Bookings" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/events"
+          element={
+            <ProtectedRoute requiredRole="ADMIN">
+              <PlaceholderPage title="Admin Event Management" />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<RootRedirect />} />
+      </Routes>
+    </Layout>
+  );
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+export default App;
