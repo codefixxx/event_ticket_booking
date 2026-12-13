@@ -162,4 +162,72 @@ export class EventsService {
     },
     { maxWait: 10_000, timeout: 15_000 });
   }
+
+  async remove(
+    id: string,
+    adminUserId: string,
+  ): Promise<{ action: 'DELETED'; id: string } | { action: 'CANCELLED'; event: Event }> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const locked = await tx.$queryRaw<
+          Array<{ id: string; status: EventStatus }>
+        >`
+          SELECT "id", "status"
+          FROM "Event"
+          WHERE "id" = ${id}::uuid
+          FOR UPDATE
+        `;
+
+        if (locked.length === 0) {
+          throw new NotFoundException('Event not found');
+        }
+
+        if (locked[0].status !== 'ACTIVE') {
+          throw new ConflictException('Event is already cancelled');
+        }
+
+        const existingBooking = await tx.booking.findFirst({
+          where: { eventId: id },
+          select: { id: true },
+        });
+
+        if (!existingBooking) {
+          await tx.event.delete({ where: { id } });
+          return { action: 'DELETED' as const, id };
+        }
+
+        let updatedEvent = await tx.event.update({
+          where: { id },
+          data: { status: 'CANCELLED' },
+        });
+
+        const cancelledBookings = await tx.$queryRaw<
+          Array<{ tickets: number }>
+        >`
+          UPDATE "Booking"
+          SET "status" = 'CANCELLED',
+              "cancelledAt" = clock_timestamp(),
+              "cancellationReason" = 'EVENT_CANCELLED',
+              "cancelledById" = ${adminUserId}::uuid
+          WHERE "eventId" = ${id}::uuid
+            AND "status" = 'CONFIRMED'
+          RETURNING "tickets"
+        `;
+
+        const seatsToRestore = cancelledBookings.reduce(
+          (sum, row) => sum + row.tickets,
+          0,
+        );
+        if (seatsToRestore > 0) {
+          updatedEvent = await tx.event.update({
+            where: { id },
+            data: { seatsAvailable: { increment: seatsToRestore } },
+          });
+        }
+
+        return { action: 'CANCELLED' as const, event: updatedEvent };
+      },
+      { maxWait: 10_000, timeout: 15_000 },
+    );
+  }
 }
