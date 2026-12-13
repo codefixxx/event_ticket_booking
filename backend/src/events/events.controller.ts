@@ -19,6 +19,7 @@ import {
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
 import { ListEventsQueryDto } from './dto/list-events-query.dto.js';
+import { SearchEventsQueryDto } from './dto/search-events-query.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 import { EventsService } from './events.service.js';
 
@@ -33,6 +34,11 @@ export class EventsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.eventsService.findAll(query.includePast === true, user.role);
+  }
+
+  @Get('search')
+  search(@Query() query: SearchEventsQueryDto) {
+    return this.eventsService.search(query);
   }
 
   @Post()

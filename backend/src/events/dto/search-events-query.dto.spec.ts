@@ -112,6 +112,20 @@ describe('SearchEventsQueryDto', () => {
     expect(equalPrices.maxPrice).toBe(2500);
   });
 
+  it('U3d: accepts INT4_MAX (2147483647) for minPrice and maxPrice, and rejects 2147483648 and values above Number.MAX_SAFE_INTEGER', async () => {
+    const atInt4Max = (await validateQuery({
+      minPrice: '2147483647',
+      maxPrice: '2147483647',
+    })) as Record<string, unknown>;
+    expect(atInt4Max.minPrice).toBe(2_147_483_647);
+    expect(atInt4Max.maxPrice).toBe(2_147_483_647);
+
+    await expectFieldValidationError({ minPrice: '2147483648' });
+    await expectFieldValidationError({ maxPrice: '2147483648' });
+    await expectFieldValidationError({ minPrice: '9007199254740992' });
+    await expectFieldValidationError({ maxPrice: '9007199254740993' });
+  });
+
   it.each([
     ['foo', { foo: 'bar' }],
     ['status', { status: 'CANCELLED' }],

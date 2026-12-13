@@ -9,6 +9,7 @@ import {
 import { EventStatus, Prisma, Role, type Event } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEventDto } from './dto/create-event.dto.js';
+import { SearchEventsQueryDto } from './dto/search-events-query.dto.js';
 import { UpdateEventDto } from './dto/update-event.dto.js';
 
 function isEventCodeUniqueViolation(error: unknown): boolean {
@@ -52,6 +53,49 @@ export class EventsService {
         status: 'ACTIVE',
         ...(includePast ? {} : { dateTime: { gte: now } }),
       },
+      orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  async search(query: SearchEventsQueryDto): Promise<Event[]> {
+    const now = new Date();
+    const dateFilters: Prisma.DateTimeFilter<'Event'> = { gte: now };
+
+    if (query.from !== undefined) {
+      const fromDate = new Date(query.from);
+      if (fromDate.getTime() > now.getTime()) {
+        dateFilters.gte = fromDate;
+      }
+    }
+    if (query.to !== undefined) {
+      dateFilters.lte = new Date(query.to);
+    }
+
+    const priceFilters: Prisma.IntFilter<'Event'> = {};
+    if (query.minPrice !== undefined) {
+      priceFilters.gte = query.minPrice;
+    }
+    if (query.maxPrice !== undefined) {
+      priceFilters.lte = query.maxPrice;
+    }
+
+    const where: Prisma.EventWhereInput = {
+      status: 'ACTIVE',
+      dateTime: dateFilters,
+      ...(query.name !== undefined
+        ? { name: { contains: query.name, mode: 'insensitive' } }
+        : {}),
+      ...(query.venue !== undefined
+        ? { venue: { contains: query.venue, mode: 'insensitive' } }
+        : {}),
+      ...(query.category !== undefined ? { category: query.category } : {}),
+      ...(query.minPrice !== undefined || query.maxPrice !== undefined
+        ? { ticketPricePaise: priceFilters }
+        : {}),
+    };
+
+    return this.prisma.event.findMany({
+      where,
       orderBy: [{ dateTime: 'asc' }, { id: 'asc' }],
     });
   }
