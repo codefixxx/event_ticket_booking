@@ -113,7 +113,8 @@ export function BookingsPage() {
             My Bookings
           </h1>
           <p className="text-sm text-muted-foreground">
-            View your ticket bookings and cancel eligible upcoming reservations.
+            Your ticket orders. Cancel any confirmed booking before the event
+            starts.
           </p>
         </div>
         {!isLoading && bookings.length > 0 ? (
@@ -177,7 +178,7 @@ export function BookingsPage() {
           <CardHeader>
             <CardTitle>You have no bookings yet</CardTitle>
             <CardDescription>
-              Explore upcoming events and reserve your seats.
+              Pick an upcoming event to book seats.
             </CardDescription>
           </CardHeader>
           <CardFooter>

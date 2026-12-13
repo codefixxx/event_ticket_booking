@@ -195,7 +195,7 @@ export function RegisterPage() {
             </h1>
           </CardTitle>
           <CardDescription>
-            Create an account to book tickets for upcoming events.
+            Create an account to book tickets.
           </CardDescription>
         </CardHeader>
 

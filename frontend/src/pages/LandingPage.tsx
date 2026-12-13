@@ -1,13 +1,6 @@
-import { CalendarCheck, Search, ShieldCheck, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -42,23 +35,18 @@ export function LandingPage({ initialAuthMode = null }: LandingPageProps) {
   };
 
   return (
-    <section aria-labelledby="landing-heading" className="space-y-12 py-8">
-      <div className="mx-auto max-w-3xl space-y-6 text-center">
-        <div className="mx-auto inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-          <Ticket className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>Event Ticket Booking</span>
-        </div>
-
+    <section aria-labelledby="landing-heading" className="space-y-12 py-12">
+      <div className="mx-auto max-w-2xl space-y-5 text-center">
         <h1
           id="landing-heading"
           className="text-4xl font-bold tracking-tight sm:text-5xl"
         >
-          Book Event Tickets in Seconds
+          Book event tickets
         </h1>
 
         <p className="mx-auto max-w-xl text-base text-muted-foreground sm:text-lg">
-          Discover upcoming concerts, conferences, sports, and theatre shows.
-          Reserve seats in real time and manage your bookings from one place.
+          Check upcoming concerts, conferences, sports, and theatre shows, pick
+          your seats, and cancel before an event starts if plans change.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -86,45 +74,21 @@ export function LandingPage({ initialAuthMode = null }: LandingPageProps) {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <Search className="mb-2 h-5 w-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-base">Smart Search & Filters</CardTitle>
-            <CardDescription>
-              Filter upcoming events by name, venue, category, date range, and
-              ticket price in Rupees.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CalendarCheck
-              className="mb-2 h-5 w-5 text-primary"
-              aria-hidden="true"
-            />
-            <CardTitle className="text-base">Instant Reservations</CardTitle>
-            <CardDescription>
-              Pick your ticket quantity with live seat availability and instant
-              booking confirmation.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <ShieldCheck
-              className="mb-2 h-5 w-5 text-primary"
-              aria-hidden="true"
-            />
-            <CardTitle className="text-base">Manage Bookings</CardTitle>
-            <CardDescription>
-              View your booking history, price snapshots, and cancel eligible
-              upcoming reservations anytime.
-            </CardDescription>
-          </CardHeader>
-        </Card>
+      <div className="mx-auto grid max-w-2xl gap-6 border-t pt-8 text-sm sm:grid-cols-2">
+        <div className="space-y-1">
+          <h2 className="font-medium">Search by what matters</h2>
+          <p className="text-muted-foreground">
+            Filter upcoming events by name, venue, category, date range, or
+            Rupee price.
+          </p>
+        </div>
+        <div className="space-y-1">
+          <h2 className="font-medium">Live seat counts</h2>
+          <p className="text-muted-foreground">
+            Reserve up to 200 tickets per order. Cancelling before start time
+            returns those seats.
+          </p>
+        </div>
       </div>
 
       <Dialog open={authMode !== null} onOpenChange={handleOpenChange}>
@@ -135,8 +99,8 @@ export function LandingPage({ initialAuthMode = null }: LandingPageProps) {
             </DialogTitle>
             <DialogDescription>
               {authMode === 'register'
-                ? 'Create an account to book tickets for upcoming events.'
-                : 'Sign in to browse upcoming events and manage your bookings.'}
+                ? 'Create an account to book tickets.'
+                : 'Sign in to view events and your bookings.'}
             </DialogDescription>
           </DialogHeader>
 

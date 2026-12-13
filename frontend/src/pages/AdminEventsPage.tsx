@@ -318,7 +318,7 @@ export function AdminEventsPage() {
             Admin Event Management
           </h1>
           <p className="text-sm text-muted-foreground">
-            Create, edit, add seats, or delete/cancel active events.
+            Create events, update details, add seats, or cancel an event.
           </p>
         </div>
         <Button type="button" onClick={openCreateDialog}>
@@ -368,7 +368,7 @@ export function AdminEventsPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Create your first event to start accepting bookings.
+              Add an event above so users can book tickets.
             </p>
           </CardContent>
         </Card>
