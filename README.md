@@ -129,12 +129,14 @@ All suites were run against the latest codebase with **zero failures**:
 
 ## Screenshots
 
-> Screenshots of the running application can be placed in `docs/screenshots/` and linked below:
->
-> - Landing & Auth Modal (`/`)
-> - Upcoming Events, Search & Booking (`/events`)
-> - My Bookings & Cancellation (`/bookings`)
-> - Admin Event Management (`/admin/events`)
+### Upcoming Events, Search & Booking (`/events`)
+![Upcoming Events, Search and Booking](docs/screenshots/upcoming-events.png)
+
+### My Bookings & Cancellation (`/bookings`)
+![My Bookings and Cancellation](docs/screenshots/my-bookings.png)
+
+### Admin Event Management (`/admin/events`)
+![Admin Event Management](docs/screenshots/admin-events.png)
 
 ---
 
