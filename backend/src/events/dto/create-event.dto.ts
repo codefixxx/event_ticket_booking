@@ -9,21 +9,20 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { trimAndUppercase, trimString } from './transforms.js';
 
 export class CreateEventDto {
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  )
+  @Transform(trimAndUppercase)
   @IsString()
   @IsNotEmpty()
   eventCode!: string;
 
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   name!: string;
 
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   venue!: string;

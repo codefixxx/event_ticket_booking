@@ -10,6 +10,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { trimAndUppercase, trimString } from './transforms.js';
 
 function hasAnyUpdatableField(obj: UpdateEventDto): boolean {
   return (
@@ -31,9 +32,7 @@ export class UpdateEventDto {
     (obj: UpdateEventDto, value: unknown) =>
       value !== undefined || !hasAnyUpdatableField(obj),
   )
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  )
+  @Transform(trimAndUppercase)
   @IsString({
     message: 'At least one valid updatable field must be provided',
   })
@@ -41,13 +40,13 @@ export class UpdateEventDto {
   eventCode?: string;
 
   @ValidateIf(isDefined)
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   name?: string;
 
   @ValidateIf(isDefined)
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(trimString)
   @IsString()
   @IsNotEmpty()
   venue?: string;
