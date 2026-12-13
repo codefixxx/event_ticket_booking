@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { EventsPage } from '@/pages/EventsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 
@@ -52,7 +53,7 @@ export function AppRoutes() {
           path="/events"
           element={
             <ProtectedRoute>
-              <PlaceholderPage title="Upcoming Events" />
+              <EventsPage />
             </ProtectedRoute>
           }
         />
